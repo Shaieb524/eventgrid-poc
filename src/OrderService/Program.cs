@@ -3,6 +3,15 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSingleton(sp =>
+{
+    var config = builder.Configuration.GetSection("EventGrid");
+    var endpoint = new Uri(config["TopicEndpoint"]!);
+    var key = new AzureKeyCredential(config["TopicKey"]!);
+    return new EventGridPublisherClient(endpoint, key);
+});
+
 var app = builder.Build();
 
 app.MapPost("/orders", (CreateOrderRequest request) =>
