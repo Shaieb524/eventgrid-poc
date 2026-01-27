@@ -1,6 +1,9 @@
 using System;
+using Azure;
+using Azure.Messaging.EventGrid;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,11 +17,18 @@ builder.Services.AddSingleton(sp =>
 
 var app = builder.Build();
 
-app.MapPost("/orders", (CreateOrderRequest request) =>
+app.MapPost("/orders", async (CreateOrderRequest request, EventGridPublisherClient eventGridClient) =>
 {
     var orderId = Guid.NewGuid();
     
-    // TODO: Publish OrderCreated event to Event Grid
+    var @event = new EventGridEvent(
+        subject: $"/orders/{orderId}",
+        eventType: "OrderCreated",
+        dataVersion: "1.0",
+        data: new { OrderId = orderId, request.CustomerName, request.Amount }
+    );
+
+    await eventGridClient.SendEventAsync(@event);    
     
     return Results.Created($"/orders/{orderId}", new 
     { 
@@ -28,10 +38,17 @@ app.MapPost("/orders", (CreateOrderRequest request) =>
     });
 });
 
-app.MapPost("/orders/{id}/ship", (Guid id) =>
+app.MapPost("/orders/{id}/ship", async (Guid id, EventGridPublisherClient eventGridClient) =>
 {
-    // TODO: Publish OrderShipped event to Event Grid
-    
+    var @event = new EventGridEvent(
+        subject: $"/orders/{id}",
+        eventType: "OrderShipped",
+        dataVersion: "1.0",
+        data: new { OrderId = id, ShippedAt = DateTime.UtcNow }
+    );
+
+    await eventGridClient.SendEventAsync(@event);    
+
     return Results.Ok(new 
     { 
         Id = id, 
