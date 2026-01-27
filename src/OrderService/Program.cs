@@ -23,13 +23,13 @@ app.MapPost("/orders", async (CreateOrderRequest request, EventGridPublisherClie
     
     var @event = new EventGridEvent(
         subject: $"/orders/{orderId}",
-        eventType: "OrderCreated",
+        eventType: "OrderCreated", // this going to be a filter
         dataVersion: "1.0",
         data: new { OrderId = orderId, request.CustomerName, request.Amount }
     );
 
     await eventGridClient.SendEventAsync(@event);    
-    
+
     return Results.Created($"/orders/{orderId}", new 
     { 
         Id = orderId, 
@@ -42,7 +42,7 @@ app.MapPost("/orders/{id}/ship", async (Guid id, EventGridPublisherClient eventG
 {
     var @event = new EventGridEvent(
         subject: $"/orders/{id}",
-        eventType: "OrderShipped",
+        eventType: "OrderShipped", // this going to be a filter
         dataVersion: "1.0",
         data: new { OrderId = id, ShippedAt = DateTime.UtcNow }
     );
